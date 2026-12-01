@@ -8,7 +8,14 @@ import {
   getRefreshTokenExpiry,
 } from "../utils/jwt";
 import { logger } from "../utils/logger";
-import type { AuthResponseDTO, UserDTO, SettingsDTO, RegisterBody, LoginBody } from "../types/api.types";
+import type {
+  AuthResponseDTO,
+  UserDTO,
+  SettingsDTO,
+  RegisterBody,
+  LoginBody,
+  ResetPasswordBody,
+} from "../types/api.types";
 
 /** Map Prisma user + settings to safe DTOs */
 function toUserDTO(user: { id: string; email: string; name: string; avatarUrl: string | null; createdAt: Date }): UserDTO {
@@ -80,12 +87,15 @@ export async function registerUser(body: RegisterBody): Promise<{
   }
 
   const hashedPassword = await bcrypt.hash(body.password, 10);
+  const hashedAnswer = await bcrypt.hash(body.securityAnswer.trim().toLowerCase(), 10);
 
   const user = await prisma.user.create({
     data: {
       email: normalizedEmail,
       name: body.name.trim(),
       password: hashedPassword,
+      securityQuestion: body.securityQuestion.trim(),
+      securityAnswerHash: hashedAnswer,
     },
   });
 
@@ -194,4 +204,56 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
  */
 export async function logout(refreshToken: string): Promise<void> {
   await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+}
+
+/**
+ * Retrieve the configured security question for a user's email.
+ */
+export async function getSecurityQuestionByEmail(email: string): Promise<{ securityQuestion: string }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { securityQuestion: true, securityAnswerHash: true },
+  });
+
+  if (!user || !user.securityQuestion || !user.securityAnswerHash) {
+    throw new AppError(404, "No security question is configured for this email address");
+  }
+
+  return { securityQuestion: user.securityQuestion };
+}
+
+/**
+ * Verify security answer and reset password, revoking active refresh tokens.
+ */
+export async function resetPasswordWithSecurityQuestion(body: ResetPasswordBody): Promise<void> {
+  const normalizedEmail = body.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+  });
+
+  if (!user || !user.securityAnswerHash) {
+    throw new AppError(400, "Unable to reset password for this account");
+  }
+
+  const isAnswerValid = await bcrypt.compare(
+    body.securityAnswer.trim().toLowerCase(),
+    user.securityAnswerHash
+  );
+
+  if (!isAnswerValid) {
+    throw new AppError(401, "Incorrect security answer");
+  }
+
+  const hashedPassword = await bcrypt.hash(body.newPassword, 10);
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword },
+    }),
+    prisma.refreshToken.deleteMany({
+      where: { userId: user.id },
+    }),
+  ]);
 }

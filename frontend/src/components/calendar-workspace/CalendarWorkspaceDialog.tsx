@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,9 @@ export function CalendarWorkspaceDialog({
 }: CalendarWorkspaceDialogProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -49,6 +52,7 @@ export function CalendarWorkspaceDialog({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

@@ -74,6 +74,18 @@ export interface RegisterBody {
   name: string;
   email: string;
   password: string;
+  securityQuestion: string;
+  securityAnswer: string;
+}
+
+export interface ForgotPasswordQuestionBody {
+  email: string;
+}
+
+export interface ResetPasswordBody {
+  email: string;
+  securityAnswer: string;
+  newPassword: string;
 }
 
 export interface UpdateSettingsBody {

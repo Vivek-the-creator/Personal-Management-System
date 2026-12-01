@@ -1,5 +1,14 @@
-import { useEffect, useState } from "react";
-import { getPushStatus, sendTestPush, subscribePush } from "@/services/push.service";
+import { useCallback, useEffect, useState } from "react";
+import { registerServiceWorker } from "@/lib/sw-registration";
+import {
+  getPushStatus,
+  listPushDevices,
+  removePushDevice,
+  sendTestPush,
+  subscribePush,
+  unsubscribePush,
+  type PushDevice,
+} from "@/services/push.service";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -18,34 +27,60 @@ export function usePushNotifications() {
   );
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [vapidKey, setVapidKey] = useState("");
+  const [devices, setDevices] = useState<PushDevice[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  const refreshStatus = useCallback(async () => {
     if (typeof window === "undefined") return;
 
-    // Register Service Worker
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("Notification" in window) {
+      setPermission(Notification.permission);
     }
 
-    // Load Push Status & VAPID Key (only if online)
+    const reg = await registerServiceWorker();
+    let hasLocalSub = false;
+    if (reg && "pushManager" in reg) {
+      const localSub = await reg.pushManager.getSubscription().catch(() => null);
+      hasLocalSub = Boolean(localSub);
+    }
+
     if (navigator.onLine) {
-      getPushStatus()
-        .then((status) => {
-          setVapidKey(status.vapidPublicKey);
-          setIsSubscribed(status.hasSubscription);
-        })
-        .catch(() => {});
+      try {
+        const [status, deviceList] = await Promise.all([
+          getPushStatus(),
+          listPushDevices().catch(() => []),
+        ]);
+        setVapidKey(status.vapidPublicKey);
+        setDevices(deviceList);
+        setIsSubscribed(hasLocalSub && status.hasSubscription);
+      } catch {
+        setIsSubscribed(hasLocalSub);
+      }
+    } else {
+      setIsSubscribed(hasLocalSub);
     }
   }, []);
 
+  useEffect(() => {
+    void refreshStatus();
+  }, [refreshStatus]);
+
   async function requestPermissionAndSubscribe(): Promise<boolean> {
-    if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+    setErrorMessage(null);
+    if (
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      !("serviceWorker" in navigator)
+    ) {
       setPermission("unsupported");
+      setErrorMessage("Web Push notifications are not supported in this browser.");
       return false;
     }
+
     if (!navigator.onLine) {
-      return true; // Skip server subscription step when offline
+      setErrorMessage("Connect to the internet to register this device for push notifications.");
+      return false;
     }
 
     setIsLoading(true);
@@ -54,14 +89,22 @@ export function usePushNotifications() {
       setPermission(result);
 
       if (result !== "granted") {
-        setIsLoading(false);
+        setErrorMessage(
+          result === "denied"
+            ? "Permission denied. Enable notifications in your browser or OS settings."
+            : "Notification permission was not granted."
+        );
         return false;
       }
 
-      // Register / get SW registration
-      const registration = await navigator.serviceWorker.ready;
+      const reg = await registerServiceWorker();
+      if (!reg || !("pushManager" in reg)) {
+        setErrorMessage("PushManager is unavailable. On iOS, install Doodo to your Home Screen first.");
+        return false;
+      }
 
-      // Get VAPID Key
+      const readyReg = await navigator.serviceWorker.ready;
+
       let key = vapidKey;
       if (!key) {
         const status = await getPushStatus();
@@ -70,36 +113,57 @@ export function usePushNotifications() {
       }
 
       if (!key) {
-        setIsLoading(false);
-        return true;
+        setErrorMessage("Push server VAPID key is not configured.");
+        return false;
       }
 
-      // Always unsubscribe the old browser subscription first.
-      // This is critical when the VAPID key has changed on the server — the old subscription
-      // is silently invalid and will never deliver notifications.
-      const existingSub = await registration.pushManager.getSubscription();
+      // Replace any stale subscription bound to an old VAPID key
+      const existingSub = await readyReg.pushManager.getSubscription();
       if (existingSub) {
-        await existingSub.unsubscribe();
+        await existingSub.unsubscribe().catch(() => {});
       }
 
-      // Create a fresh subscription bound to the current VAPID key
-      const sub = await registration.pushManager.subscribe({
+      const sub = await readyReg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(key),
       });
 
       await subscribePush(sub.toJSON());
-      setIsSubscribed(true);
+      await refreshStatus();
       return true;
-    } catch {
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to subscribe to push notifications.");
       return false;
     } finally {
       setIsLoading(false);
     }
   }
 
+  async function unsubscribeCurrentDevice(): Promise<void> {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    setIsLoading(true);
+    try {
+      const readyReg = await navigator.serviceWorker.ready;
+      const existingSub = await readyReg.pushManager.getSubscription();
+      if (existingSub) {
+        if (navigator.onLine) {
+          await unsubscribePush(existingSub.endpoint).catch(() => {});
+        }
+        await existingSub.unsubscribe();
+      }
+      await refreshStatus();
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function removeDevice(id: string): Promise<void> {
+    await removePushDevice(id);
+    await refreshStatus();
+  }
+
   async function triggerTestNotification() {
-    await sendTestPush();
+    return sendTestPush();
   }
 
   return {
@@ -107,7 +171,12 @@ export function usePushNotifications() {
     isSubscribed,
     isLoading,
     vapidKey,
+    devices,
+    errorMessage,
     requestPermissionAndSubscribe,
+    unsubscribeCurrentDevice,
+    removeDevice,
+    refreshStatus,
     triggerTestNotification,
   };
 }

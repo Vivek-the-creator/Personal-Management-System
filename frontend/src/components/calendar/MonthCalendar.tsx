@@ -21,7 +21,7 @@ export function MonthCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDetailsOpen, setDetailsOpen] = useState(false);
 
-  // Consume external date navigation requests (e.g. from Global Search)
+  // Consume external date navigation requests (e.g. from Global Search or Push Notification clicks)
   useEffect(() => {
     if (requestedDate) {
       setSelectedDate(requestedDate);
@@ -29,6 +29,20 @@ export function MonthCalendar() {
       setRequestedDate(null);
     }
   }, [requestedDate, setRequestedDate]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const dateParam = params.get("date");
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      const [y, m, d] = dateParam.split("-").map(Number);
+      const target = new Date(y, m - 1, d, 12, 0, 0);
+      setVisibleMonth(target);
+      setSelectedDate(target);
+      setDetailsOpen(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, [setVisibleMonth]);
 
   // Event Modals state
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);

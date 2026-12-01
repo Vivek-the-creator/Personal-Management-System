@@ -11,11 +11,19 @@ import { notFoundHandler, errorHandler } from "./middlewares/error.middleware";
 
 const app = express();
 
+// Trust reverse proxy headers (HTTPS termination on Render, Railway, Nginx, etc.)
+app.set("trust proxy", 1);
+
+const allowedOrigins = config.frontendUrl
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 // ─── Security ────────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(
   cors({
-    origin: config.frontendUrl,
+    origin: allowedOrigins.length <= 1 ? allowedOrigins[0] : allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],

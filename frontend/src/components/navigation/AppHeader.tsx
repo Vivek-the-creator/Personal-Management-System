@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Calculator, CalendarDays, ChevronLeft, ChevronRight, GitBranch, LogOut, Search, Settings, Sparkles, User } from "lucide-react";
+import { Calculator, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, GitBranch, LogOut, Search, Settings, Sparkles, User } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AppLogo } from "@/components/AppLogo";
+import { MonthYearPickerDialog } from "@/components/calendar/MonthYearPickerDialog";
 import { CalendarSwitcher } from "@/components/calendar-workspace/CalendarSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -38,8 +40,9 @@ export function AppHeader() {
   const user = useUserStore((state) => state.user);
   const openSearch = useSearchModalStore((state) => state.openSearch);
   const { logout } = useAuth();
-  const { monthTitle, direction, goToPreviousMonth, goToNextMonth, goToToday } =
+  const { monthTitle, visibleMonth, direction, goToPreviousMonth, goToNextMonth, goToToday, setVisibleMonth } =
     useCalendarEngine();
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const sectionTitle = isTimelinePage
     ? "Timeline"
     : isFestivalsPage
@@ -127,8 +130,11 @@ export function AppHeader() {
             <>
               <div className="hidden min-w-0 md:block">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
-                  <motion.h1
+                  <motion.button
+                    type="button"
                     key={monthTitle}
+                    onClick={() => setIsMonthPickerOpen(true)}
+                    aria-label="Open month and year picker"
                     custom={direction}
                     variants={{
                       enter: (dir: number) => ({ y: dir > 0 ? 8 : -8, opacity: 0 }),
@@ -139,10 +145,11 @@ export function AppHeader() {
                     animate="center"
                     exit="exit"
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="truncate text-base font-semibold text-foreground sm:text-lg"
+                    className="inline-flex items-center gap-1.5 truncate rounded-lg px-2 py-1 text-base font-semibold text-foreground transition hover:bg-brand-lavender/60 dark:hover:bg-brand-lavender/35 sm:text-lg"
                   >
-                    {monthTitle}
-                  </motion.h1>
+                    <span>{monthTitle}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </motion.button>
                 </AnimatePresence>
               </div>
               <CalendarSwitcher />
@@ -263,9 +270,15 @@ export function AppHeader() {
       {/* Mobile Month & Year Bar (always visible on <md screens) */}
       {isCalendarPage && (
         <div className="flex items-center justify-between border-t border-border/40 bg-card/70 px-3 py-1.5 md:hidden">
-          <h1 className="truncate text-sm font-bold text-primary">
-            {monthTitle}
-          </h1>
+          <button
+            type="button"
+            onClick={() => setIsMonthPickerOpen(true)}
+            aria-label="Open month and year picker"
+            className="inline-flex items-center gap-1 truncate rounded-lg px-1.5 py-0.5 text-sm font-bold text-primary transition hover:bg-brand-lavender/60"
+          >
+            <span>{monthTitle}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          </button>
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
@@ -296,6 +309,16 @@ export function AppHeader() {
             </Button>
           </div>
         </div>
+      )}
+
+      {isCalendarPage && (
+        <MonthYearPickerDialog
+          open={isMonthPickerOpen}
+          visibleMonth={visibleMonth}
+          onSelectMonthYear={setVisibleMonth}
+          onGoToToday={goToToday}
+          onClose={() => setIsMonthPickerOpen(false)}
+        />
       )}
     </header>
   );

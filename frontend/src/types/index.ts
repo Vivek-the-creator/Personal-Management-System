@@ -1,7 +1,15 @@
 export type { Theme, ThemeConfig } from "./theme.types";
 export type { User, AuthState, UserSettings } from "./user.types";
 export type { NavItem, BreadcrumbItem } from "./navigation.types";
-export type { ApiResponse, UserDTO, SettingsDTO, AuthResponseDTO, LoginCredentials, RegisterCredentials } from "./api.types";
+export type {
+  ApiResponse,
+  UserDTO,
+  SettingsDTO,
+  AuthResponseDTO,
+  LoginCredentials,
+  RegisterCredentials,
+  ResetPasswordPayload,
+} from "./api.types";
 export type {
   CalendarDay,
   CalendarMonth,

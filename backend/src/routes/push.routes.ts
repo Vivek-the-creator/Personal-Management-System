@@ -1,7 +1,10 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   getPushStatus,
+  listPushDevices,
+  removePushDevice,
   sendTestPush,
   subscribePush,
   unsubscribePush,
@@ -13,13 +16,21 @@ const router = Router();
 
 router.use(requireAuth);
 
+const pushActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many push notification requests. Please wait." },
+});
+
 const subscribeSchema = z.object({
   endpoint: z.string().url("Invalid push endpoint URL"),
   keys: z.object({
     p256dh: z.string().min(1),
     auth: z.string().min(1),
   }),
-  userAgent: z.string().optional(),
+  userAgent: z.string().max(512).optional(),
 });
 
 const unsubscribeSchema = z.object({
@@ -27,8 +38,10 @@ const unsubscribeSchema = z.object({
 });
 
 router.get("/status", getPushStatus);
-router.post("/subscribe", validate(subscribeSchema), subscribePush);
-router.delete("/subscribe", validate(unsubscribeSchema), unsubscribePush);
-router.post("/test", sendTestPush);
+router.get("/devices", listPushDevices);
+router.post("/subscribe", pushActionLimiter, validate(subscribeSchema), subscribePush);
+router.delete("/subscribe", pushActionLimiter, validate(unsubscribeSchema), unsubscribePush);
+router.delete("/devices/:id", pushActionLimiter, removePushDevice);
+router.post("/test", pushActionLimiter, sendTestPush);
 
 export default router;

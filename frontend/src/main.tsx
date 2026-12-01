@@ -10,10 +10,14 @@ import { syncEngine } from '@/sync';
 import { useUserStore } from '@/store';
 import { festivalRepository } from '@/db/repositories/festivalRepository';
 import { ALL_FESTIVALS } from '@/data/festivals';
+import { registerServiceWorker } from '@/lib/sw-registration';
 
 // Initialize syncEngine with QueryClient
 const initialUserId = useUserStore.getState().user?.id ?? null;
 syncEngine.init(queryClient, initialUserId);
+
+// Register single Service Worker for offline shell, sync, and Web Push
+void registerServiceWorker();
 
 // Seed offline festival reference data into IndexedDB (non-blocking)
 void festivalRepository.seedIfNeeded(ALL_FESTIVALS);

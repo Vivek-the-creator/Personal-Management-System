@@ -14,6 +14,7 @@ export {
   usePhotoUrl,
 } from "./usePhotos";
 export { usePushNotifications } from "./usePushNotifications";
+export { usePwaInstall } from "./usePwaInstall";
 export { useReminders } from "./useReminders";
 export { useSyncStatus } from "./useSyncStatus";
 export { useTimeline } from "./useTimeline";

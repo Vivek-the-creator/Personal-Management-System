@@ -37,4 +37,12 @@ export interface RegisterCredentials {
   name: string;
   email: string;
   password: string;
+  securityQuestion: string;
+  securityAnswer: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  securityAnswer: string;
+  newPassword: string;
 }

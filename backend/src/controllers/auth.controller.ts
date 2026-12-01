@@ -2,7 +2,12 @@ import { Request, Response, NextFunction } from "express";
 import * as authService from "../services/auth.service";
 import { createResponse } from "../utils/response";
 import { logger } from "../utils/logger";
-import type { LoginBody, RegisterBody } from "../types/api.types";
+import type {
+  ForgotPasswordQuestionBody,
+  LoginBody,
+  RegisterBody,
+  ResetPasswordBody,
+} from "../types/api.types";
 
 const REFRESH_COOKIE = "pms_refresh_token";
 
@@ -77,6 +82,33 @@ export async function logout(
 
     res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: 0 });
     res.status(200).json(createResponse(true, "Logged out successfully"));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSecurityQuestion(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { email } = req.body as ForgotPasswordQuestionBody;
+    const data = await authService.getSecurityQuestionByEmail(email);
+    res.status(200).json(createResponse(true, "Security question retrieved", data));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    await authService.resetPasswordWithSecurityQuestion(req.body as ResetPasswordBody);
+    res.status(200).json(createResponse(true, "Password reset successful. You can now sign in."));
   } catch (err) {
     next(err);
   }

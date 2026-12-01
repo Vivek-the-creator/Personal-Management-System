@@ -1,6 +1,7 @@
 import webPush from "web-push";
 import { prisma } from "../config/prisma";
 import { AppError } from "../middlewares/error.middleware";
+import { logger } from "../utils/logger";
 import type { PushStatusDTO, PushSubscriptionBody } from "../types/api.types";
 
 let vapidKeys = {
@@ -8,8 +9,13 @@ let vapidKeys = {
   privateKey: process.env.VAPID_PRIVATE_KEY || "",
 };
 
-// Auto-generate VAPID keys if not present in environment
+// Auto-generate VAPID keys only for local development when not provided
 if (!vapidKeys.publicKey || !vapidKeys.privateKey) {
+  if (process.env.NODE_ENV === "production") {
+    logger.error(
+      "[Push] VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be configured in production! Falling back to ephemeral keys will invalidate subscriptions on restart."
+    );
+  }
   const generated = webPush.generateVAPIDKeys();
   vapidKeys = {
     publicKey: generated.publicKey,
@@ -38,6 +44,37 @@ export async function getPushStatus(userId: string): Promise<PushStatusDTO> {
     vapidPublicKey: vapidKeys.publicKey,
     subscriptionCount: count,
   };
+}
+
+export interface PushDeviceDTO {
+  id: string;
+  userAgent: string | null;
+  endpointHost: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function listPushSubscriptions(userId: string): Promise<PushDeviceDTO[]> {
+  const rows = await prisma.pushSubscription.findMany({
+    where: { userId },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return rows.map((row) => {
+    let endpointHost = "push-endpoint";
+    try {
+      endpointHost = new URL(row.endpoint).hostname;
+    } catch {
+      // Keep fallback
+    }
+    return {
+      id: row.id,
+      userAgent: row.userAgent,
+      endpointHost,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  });
 }
 
 export async function savePushSubscription(
@@ -75,13 +112,52 @@ export async function deletePushSubscription(
   });
 }
 
+export async function deletePushSubscriptionById(
+  userId: string,
+  id: string
+): Promise<void> {
+  const deleted = await prisma.pushSubscription.deleteMany({
+    where: { id, userId },
+  });
+  if (deleted.count === 0) {
+    throw new AppError(404, "Push device subscription not found");
+  }
+}
+
+async function sendWithRetry(
+  sub: { endpoint: string; p256dh: string; auth: string },
+  notificationPayload: string
+): Promise<void> {
+  const pushConfig = {
+    endpoint: sub.endpoint,
+    keys: {
+      p256dh: sub.p256dh,
+      auth: sub.auth,
+    },
+  };
+
+  try {
+    await webPush.sendNotification(pushConfig, notificationPayload);
+  } catch (err: unknown) {
+    const statusCode = (err as { statusCode?: number })?.statusCode;
+    // Do not retry permanent 4xx errors (e.g. 404/410 expired)
+    if (statusCode && statusCode >= 400 && statusCode < 500) {
+      throw err;
+    }
+    // Single transient retry after 500ms
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await webPush.sendNotification(pushConfig, notificationPayload);
+  }
+}
+
 export async function sendPushNotificationToUser(
   userId: string,
   payload: {
     title: string;
     body: string;
     icon?: string;
-    data?: any;
+    tag?: string;
+    data?: Record<string, unknown>;
   }
 ): Promise<{ sent: number; failed: number }> {
   const subscriptions = await prisma.pushSubscription.findMany({
@@ -96,8 +172,9 @@ export async function sendPushNotificationToUser(
     title: payload.title,
     body: payload.body,
     icon: payload.icon || "/icon-192.png",
-    badge: "/badge.png",
-    data: payload.data || {},
+    badge: "/badge-96.png",
+    tag: payload.tag || "doodo-reminder",
+    data: payload.data || { url: "/calendar" },
   });
 
   let sent = 0;
@@ -105,21 +182,12 @@ export async function sendPushNotificationToUser(
 
   for (const sub of subscriptions) {
     try {
-      await webPush.sendNotification(
-        {
-          endpoint: sub.endpoint,
-          keys: {
-            p256dh: sub.p256dh,
-            auth: sub.auth,
-          },
-        },
-        notificationPayload
-      );
+      await sendWithRetry(sub, notificationPayload);
       sent++;
-    } catch (err: any) {
+    } catch (err: unknown) {
       failed++;
-      // If subscription expired or invalid (410 Gone / 404 Not Found), clean it up from DB
-      if (err.statusCode === 410 || err.statusCode === 404) {
+      const statusCode = (err as { statusCode?: number })?.statusCode;
+      if (statusCode === 410 || statusCode === 404) {
         await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
       }
     }

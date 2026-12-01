@@ -1,5 +1,11 @@
 import { apiClient } from "@/lib/api-client";
-import type { ApiResponse, AuthResponseDTO, LoginCredentials, RegisterCredentials } from "@/types";
+import type {
+  ApiResponse,
+  AuthResponseDTO,
+  LoginCredentials,
+  RegisterCredentials,
+  ResetPasswordPayload,
+} from "@/types";
 
 export async function loginService(credentials: LoginCredentials): Promise<AuthResponseDTO> {
   const res = await apiClient.post<ApiResponse<AuthResponseDTO>>(
@@ -36,4 +42,27 @@ export async function refreshSession(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export async function getSecurityQuestion(email: string): Promise<string> {
+  const res = await apiClient.post<ApiResponse<{ securityQuestion: string }>>(
+    "/auth/forgot-password/question",
+    { email },
+    { skipAuth: true }
+  );
+  if (!res.data?.securityQuestion) {
+    throw new Error("No security question found for this account.");
+  }
+  return res.data.securityQuestion;
+}
+
+export async function resetPasswordWithSecurityQuestion(
+  payload: ResetPasswordPayload
+): Promise<string> {
+  const res = await apiClient.post<ApiResponse>(
+    "/auth/forgot-password/reset",
+    payload,
+    { skipAuth: true }
+  );
+  return res.message || "Password reset successful.";
 }

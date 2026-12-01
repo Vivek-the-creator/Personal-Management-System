@@ -80,19 +80,21 @@ async function processPendingReminders() {
         continue;
       }
 
-      // Format Push Payload
+      // Format Push Payload (concise, privacy-safe, deep-links to /calendar)
+      const dateKeyStr = event.startAt.toISOString().split("T")[0];
       const notificationTitle = `Doodo ${event.emoji || "🔔"}`;
-      const notificationBody = `${event.title} - ${event.isAllDay ? "Today" : "Scheduled Event"}`;
+      const notificationBody = `${event.title} · ${event.isAllDay ? "Today" : "Upcoming reminder"}`;
       const payloadData = {
         eventId: event.id,
-        dateKey: event.startAt.toISOString().split("T")[0],
-        url: `/?date=${event.startAt.toISOString().split("T")[0]}&eventId=${event.id}`,
+        dateKey: dateKeyStr,
+        url: `/calendar?date=${dateKeyStr}&eventId=${event.id}`,
       };
 
       try {
         const result = await sendPushNotificationToUser(reminder.userId, {
           title: notificationTitle,
           body: notificationBody,
+          tag: `doodo-event-${event.id}`,
           data: payloadData,
         });
 

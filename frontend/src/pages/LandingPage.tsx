@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, CalendarDays, Sparkles, ShieldCheck, Smartphone } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AppLogo } from "@/components/AppLogo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -28,6 +29,9 @@ export function LandingPage() {
       <section className="mx-auto flex min-h-screen max-w-7xl flex-col justify-center px-6 py-20 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="max-w-2xl">
+            <div className="mb-6">
+              <AppLogo size="md" />
+            </div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground shadow-sm">
               <Sparkles className="h-4 w-4 text-primary" />
               Offline-first personal planning platform
@@ -36,7 +40,7 @@ export function LandingPage() {
               A calmer way to manage your life.
             </h1>
             <p className="mt-6 text-lg leading-8 text-muted-foreground">
-              Chronicle brings calendars, notes, timelines, and daily planning into one refined workspace designed for modern life.
+              Doodo brings calendars, diary notes, photo memories, and daily planning into one refined workspace designed for modern life.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg">

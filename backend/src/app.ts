@@ -34,7 +34,8 @@ app.use(
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000, // 15 min
-    max: 100,
+    max: config.isDev ? 2000 : 600,
+    skip: (req) => req.path === "/api/v1/health",
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message: "Too many requests, please try again later." },

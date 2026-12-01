@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { PhotoAttachmentItem } from "@/types";
 import type { TimelineDateGroup, TimelineEventEntry, TimelineNoteEntry } from "@/types/timeline.types";
 import { TimelineCard } from "./TimelineCard";
 import { TimelineNoteCard } from "./TimelineNoteCard";
@@ -8,12 +9,14 @@ interface TimelineDayNodeProps {
   dateGroup: TimelineDateGroup;
   onSelectEvent: (event: TimelineEventEntry) => void;
   onSelectNote: (note: TimelineNoteEntry) => void;
+  onSelectPhoto?: (photos: PhotoAttachmentItem[], initialIndex?: number) => void;
 }
 
 export function TimelineDayNode({
   dateGroup,
   onSelectEvent,
   onSelectNote,
+  onSelectPhoto,
 }: TimelineDayNodeProps) {
   const { dateKey, dayOfMonth, dayName, formattedDate, isToday, entries } = dateGroup;
 
@@ -89,6 +92,7 @@ export function TimelineDayNode({
                 key={entry.id}
                 entry={entry}
                 onClick={() => onSelectNote(entry)}
+                onSelectPhoto={onSelectPhoto}
               />
             );
           })}

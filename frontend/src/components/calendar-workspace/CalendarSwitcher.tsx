@@ -48,14 +48,14 @@ export function CalendarSwitcher() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 max-w-56 justify-start gap-2 rounded-lg px-2.5"
+              className="h-9 max-w-[13rem] shrink-0 justify-start gap-2 rounded-lg px-2.5"
               aria-label="Select calendar"
             >
               <CalendarBadge calendar={selected} compact />
               <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-72 rounded-lg p-2">
+          <DropdownMenuContent align="start" sideOffset={6} className="z-50 w-72 rounded-xl p-2">
             <DropdownMenuLabel>Active Calendars</DropdownMenuLabel>
             {workspace.visibleCalendars.map((calendar) => (
               <DropdownMenuItem

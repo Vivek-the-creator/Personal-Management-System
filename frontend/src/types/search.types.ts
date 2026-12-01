@@ -1,4 +1,4 @@
-import type { CalendarWorkspace, EventItem, FestivalRecord, NoteItem } from "@/types";
+import type { CalendarWorkspace, EventItem, FestivalRecord, NoteItem, PhotoAttachmentItem } from "@/types";
 
 export type SearchCategory = "all" | "events" | "notes" | "calendars" | "festivals";
 export type SearchTimeHorizon = "all" | "past" | "today" | "upcoming";
@@ -34,6 +34,8 @@ export interface SearchNoteResult {
   calendarName?: string;
   calendarColor?: string;
   calendarEmoji?: string;
+  photoCount?: number;
+  photos?: PhotoAttachmentItem[];
   score: number;
   rawNote: NoteItem;
 }
@@ -96,5 +98,6 @@ export interface SearchFilters {
   calendarId: string | null;
   customStartDate?: string;
   customEndDate?: string;
+  hasPhotosOnly?: boolean;
   limit?: number;
 }

@@ -72,7 +72,7 @@ export function EventDetailsModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-2xl"
+          className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-xl"
         >
           {/* Top banner accent */}
           <div

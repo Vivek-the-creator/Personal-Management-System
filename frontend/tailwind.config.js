@@ -45,6 +45,12 @@ export default {
           accent: "hsl(var(--sidebar-accent))",
           "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
         },
+        brand: {
+          navy: "hsl(var(--brand-navy))",
+          teal: "hsl(var(--brand-teal))",
+          purple: "hsl(var(--brand-purple))",
+          lavender: "hsl(var(--brand-lavender))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

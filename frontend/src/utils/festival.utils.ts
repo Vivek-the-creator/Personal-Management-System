@@ -14,7 +14,7 @@ export const DEFAULT_FESTIVAL_SETTINGS: FestivalSettings = {
   festivalsShowMuslim: true,
   festivalsShowChristian: true,
   festivalsShowRegional: true,
-  festivalsShowInternational: false,
+  festivalsShowInternational: true,
   festivalsRegion: "tamil-nadu",
 };
 

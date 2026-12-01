@@ -33,11 +33,24 @@ export function AppHeader() {
   const isFestivalsPage = location.pathname.startsWith("/festivals");
   const isToolsPage = location.pathname.startsWith("/tools");
   const isSearchPage = location.pathname.startsWith("/search");
+  const isSettingsPage = location.pathname.startsWith("/settings");
+  const isCalendarPage = !isTimelinePage && !isFestivalsPage && !isToolsPage && !isSearchPage && !isSettingsPage;
   const user = useUserStore((state) => state.user);
   const openSearch = useSearchModalStore((state) => state.openSearch);
   const { logout } = useAuth();
   const { monthTitle, direction, goToPreviousMonth, goToNextMonth, goToToday } =
     useCalendarEngine();
+  const sectionTitle = isTimelinePage
+    ? "Timeline"
+    : isFestivalsPage
+      ? "Festivals"
+      : isToolsPage
+        ? "Tools"
+        : isSearchPage
+          ? "Search"
+          : isSettingsPage
+            ? "Settings"
+            : monthTitle;
   const initials = user ? getInitials(user.name || user.email) : "?";
 
   return (
@@ -53,10 +66,10 @@ export function AppHeader() {
             to="/calendar"
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-brand-lavender/60 hover:text-foreground dark:hover:bg-brand-lavender/35"
               )
             }
           >
@@ -67,10 +80,10 @@ export function AppHeader() {
             to="/timeline"
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-brand-lavender/60 hover:text-foreground dark:hover:bg-brand-lavender/35"
               )
             }
           >
@@ -81,10 +94,10 @@ export function AppHeader() {
             to="/festivals"
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-brand-lavender/60 hover:text-foreground dark:hover:bg-brand-lavender/35"
               )
             }
           >
@@ -95,10 +108,10 @@ export function AppHeader() {
             to="/tools"
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
+                "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-brand-lavender/60 hover:text-foreground dark:hover:bg-brand-lavender/35"
               )
             }
           >
@@ -110,9 +123,9 @@ export function AppHeader() {
         <div className="hidden h-5 w-px bg-border md:block" aria-hidden="true" />
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {!isTimelinePage && !isFestivalsPage && !isToolsPage ? (
+          {isCalendarPage ? (
             <>
-              <div className="min-w-0">
+              <div className="hidden min-w-0 md:block">
                 <AnimatePresence mode="wait" initial={false} custom={direction}>
                   <motion.h1
                     key={monthTitle}
@@ -136,14 +149,16 @@ export function AppHeader() {
             </>
           ) : (
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold text-foreground sm:text-lg">Timeline</h1>
-              <CalendarSwitcher />
+              <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+                {sectionTitle}
+              </h1>
+              {isTimelinePage && <CalendarSwitcher />}
             </div>
           )}
         </div>
 
-        {!isTimelinePage && !isSearchPage && (
-          <nav className="flex items-center gap-1" aria-label="Calendar navigation">
+        {isCalendarPage && (
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Calendar navigation">
             <Button
               variant="ghost"
               size="icon"
@@ -167,7 +182,7 @@ export function AppHeader() {
               size="sm"
               onClick={goToToday}
               aria-label="Jump to today"
-              className="hidden rounded-lg sm:inline-flex"
+              className="rounded-lg"
             >
               Today
             </Button>
@@ -244,6 +259,44 @@ export function AppHeader() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {/* Mobile Month & Year Bar (always visible on <md screens) */}
+      {isCalendarPage && (
+        <div className="flex items-center justify-between border-t border-border/40 bg-card/70 px-3 py-1.5 md:hidden">
+          <h1 className="truncate text-sm font-bold text-primary">
+            {monthTitle}
+          </h1>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={goToPreviousMonth}
+              aria-label="Previous month"
+              className="h-7 w-7"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={goToToday}
+              aria-label="Jump to today"
+              className="h-7 rounded-lg px-2 text-xs"
+            >
+              Today
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={goToNextMonth}
+              aria-label="Next month"
+              className="h-7 w-7"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

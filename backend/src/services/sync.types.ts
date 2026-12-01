@@ -17,6 +17,7 @@ export interface SyncPullResponse {
     calendars: Record<string, unknown>[];
     events: Record<string, unknown>[];
     notes: Record<string, unknown>[];
+    photos?: Record<string, unknown>[];
     settings: Record<string, unknown> | null;
   };
   nextCursor: string;

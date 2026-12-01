@@ -4,6 +4,7 @@ import {
   type LocalEvent,
   type LocalFestival,
   type LocalNote,
+  type LocalPhotoAttachment,
 } from "@/db";
 import type {
   SearchCalendarResult,
@@ -28,11 +29,13 @@ import {
   toCalendarWorkspace,
   toEventItem,
   toNoteItem,
+  toPhotoAttachmentItem,
 } from "@/utils/timeline.utils";
 
 export interface SearchDataset {
   events: LocalEvent[];
   notes: LocalNote[];
+  photos?: LocalPhotoAttachment[];
   calendars: LocalCalendar[];
   festivals?: LocalFestival[];
 }
@@ -54,8 +57,24 @@ export function executeSearchOnDataset(
     calendarId = null,
     customStartDate,
     customEndDate,
+    hasPhotosOnly = false,
     limit = DEFAULT_RESULT_LIMIT,
   } = filters;
+
+  const photosByNoteId = new Map<string, ReturnType<typeof toPhotoAttachmentItem>[]>();
+  for (const p of dataset.photos ?? []) {
+    if (p.deletedAt) continue;
+    const list = photosByNoteId.get(p.noteId) ?? [];
+    list.push(toPhotoAttachmentItem(p));
+    photosByNoteId.set(p.noteId, list);
+  }
+  for (const list of photosByNoteId.values()) {
+    list.sort((a, b) =>
+      a.sortOrder !== b.sortOrder
+        ? a.sortOrder - b.sortOrder
+        : a.createdAt.localeCompare(b.createdAt)
+    );
+  }
 
   const tokens = tokenizeQuery(query);
   const todayKey = dateKey(new Date());
@@ -85,7 +104,7 @@ export function executeSearchOnDataset(
 
     calendarItemCounts.set(cal.id, (calendarItemCounts.get(cal.id) ?? 0) + 1);
 
-    if (category !== "all" && category !== "events") continue;
+    if (hasPhotosOnly || (category !== "all" && category !== "events")) continue;
     if (calendarId && evt.calendarId !== calendarId) continue;
 
     const evtDay = evt.startAt.split("T")[0];
@@ -153,6 +172,9 @@ export function executeSearchOnDataset(
     if (category !== "all" && category !== "notes") continue;
     if (calendarId && note.calendarId !== calendarId) continue;
 
+    const notePhotos = photosByNoteId.get(note.id) ?? [];
+    if (hasPhotosOnly && notePhotos.length === 0) continue;
+
     const noteDay = note.date.split("T")[0];
     if (timeHorizon === "past" && noteDay >= todayKey) continue;
     if (timeHorizon === "today" && noteDay !== todayKey) continue;
@@ -162,11 +184,12 @@ export function executeSearchOnDataset(
 
     const plainText = stripHtmlToText(note.content);
     const formattedDate = formatSearchDateLabel(note.date);
+    const photoTextFields = notePhotos.flatMap((p) => [p.caption, p.originalFileName]);
 
     if (
       tokens.length > 0 &&
       !matchesAllTokens(
-        [note.title, plainText, formattedDate, noteDay, cal?.name],
+        [note.title, plainText, formattedDate, noteDay, cal?.name, ...photoTextFields],
         tokens
       )
     ) {
@@ -175,7 +198,7 @@ export function executeSearchOnDataset(
 
     const score = computeRelevanceScore(
       note.title || "Untitled Note",
-      [plainText, cal?.name, formattedDate],
+      [plainText, cal?.name, formattedDate, ...photoTextFields],
       tokens
     );
 
@@ -191,13 +214,15 @@ export function executeSearchOnDataset(
       calendarName: cal?.name,
       calendarColor: cal?.color,
       calendarEmoji: cal?.emoji,
+      photoCount: notePhotos.length,
+      photos: notePhotos.length > 0 ? notePhotos : undefined,
       score,
       rawNote: toNoteItem(note),
     });
   }
 
   // 4. Search Calendars
-  if (category === "all" || category === "calendars") {
+  if (!hasPhotosOnly && (category === "all" || category === "calendars")) {
     for (const cal of activeCalendars) {
       if (calendarId && cal.id !== calendarId) continue;
       if (
@@ -229,7 +254,7 @@ export function executeSearchOnDataset(
   }
 
   // 4b. Search Festivals (reference data — shown when no specific personal calendar filter is active)
-  if ((category === "all" || category === "festivals") && !calendarId) {
+  if (!hasPhotosOnly && (category === "all" || category === "festivals") && !calendarId) {
     for (const fest of dataset.festivals ?? []) {
       const festDay = fest.date;
       if (timeHorizon === "past" && festDay >= todayKey) continue;
@@ -395,9 +420,10 @@ export const searchRepository = {
       throw new DOMException("Search aborted", "AbortError");
     }
 
-    const [events, notes, calendars, festivals] = await Promise.all([
+    const [events, notes, photos, calendars, festivals] = await Promise.all([
       db.events.where("userId").equals(userId).toArray(),
       db.notes.where("userId").equals(userId).toArray(),
+      db.photos.where("userId").equals(userId).toArray(),
       db.calendars.where("userId").equals(userId).toArray(),
       db.festivals.toArray(),
     ]);
@@ -406,7 +432,7 @@ export const searchRepository = {
       throw new DOMException("Search aborted", "AbortError");
     }
 
-    return { events, notes, calendars, festivals };
+    return { events, notes, photos, calendars, festivals };
   },
 
   async search(

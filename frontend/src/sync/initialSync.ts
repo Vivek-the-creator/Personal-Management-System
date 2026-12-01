@@ -50,6 +50,7 @@ export async function runInitialSync({ userId, onProgress }: InitialSyncOptions)
       changes.calendars.length +
       changes.events.length +
       changes.notes.length +
+      (changes.photos?.length ?? 0) +
       (changes.settings ? 1 : 0);
 
     if (!more || nextCursor === cursor || totalChanges === 0) {

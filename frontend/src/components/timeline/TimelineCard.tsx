@@ -32,8 +32,8 @@ export function TimelineCard({ entry, onClick }: TimelineCardProps) {
       }}
       aria-label={`Event: ${entry.title}`}
       className={cn(
-        "group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-3.5 transition-all duration-200",
-        "hover:border-border hover:shadow-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        "group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border/60 bg-card p-3.5 transition-all duration-150",
+        "hover:border-border hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       )}
     >
       {/* Highlight Accent Bar */}

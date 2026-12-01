@@ -1,6 +1,8 @@
-import { BookOpen, Calendar, CalendarArrowUp, Loader2, MapPin, SearchX } from "lucide-react";
+import { BookOpen, Calendar, CalendarArrowUp, Camera, Loader2, MapPin, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PhotoThumbnail } from "@/components/photos/PhotoThumbnail";
 import { cn } from "@/lib/utils";
+import type { PhotoAttachmentItem } from "@/types";
 import type {
   AnySearchResult,
   SearchCalendarResult,
@@ -21,6 +23,7 @@ interface SearchResultsListProps {
   activeIndex: number;
   onSelectResult: (result: AnySearchResult) => void;
   onJumpToDate?: (dateIso: string, calendarId?: string) => void;
+  onOpenPhotos?: (photos: PhotoAttachmentItem[]) => void;
   onLoadMore: () => void;
   onResetFilters?: () => void;
 }
@@ -33,6 +36,7 @@ export function SearchResultsList({
   activeIndex,
   onSelectResult,
   onJumpToDate,
+  onOpenPhotos,
   onLoadMore,
   onResetFilters,
 }: SearchResultsListProps) {
@@ -202,16 +206,32 @@ export function SearchResultsList({
                     onClick={() => onSelectResult(note)}
                     className="flex min-w-0 flex-1 items-start gap-3 text-left focus-visible:outline-none"
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                      <BookOpen className="h-4 w-4" />
-                    </span>
+                    {note.photos && note.photos.length > 0 ? (
+                      <PhotoThumbnail
+                        photoId={note.photos[0].id}
+                        alt={note.photos[0].caption || note.title || "Note photo"}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-border/60"
+                      />
+                    ) : (
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[hsl(var(--powder-blue)/0.22)] text-foreground/80">
+                        <BookOpen className="h-4 w-4" />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
-                        <HighlightedText
-                          text={note.title || "Untitled Diary Entry"}
-                          query={query}
-                        />
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          <HighlightedText
+                            text={note.title || "Untitled Diary Entry"}
+                            query={query}
+                          />
+                        </p>
+                        {note.photoCount && note.photoCount > 0 ? (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            <Camera className="h-2.5 w-2.5" />
+                            {note.photoCount}
+                          </span>
+                        ) : null}
+                      </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         <HighlightedText
                           text={formatSearchDateLabel(note.date)}
@@ -226,6 +246,22 @@ export function SearchResultsList({
                       )}
                     </div>
                   </button>
+
+                  {onOpenPhotos && note.photos && note.photos.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenPhotos(note.photos!);
+                      }}
+                      title="Open photo collection"
+                      aria-label="Open photo collection"
+                      className="h-8 w-8 shrink-0 text-muted-foreground opacity-80 hover:text-primary hover:opacity-100"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </Button>
+                  )}
 
                   {onJumpToDate && (
                     <Button

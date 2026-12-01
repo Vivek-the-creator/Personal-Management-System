@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { noteRepository } from "@/db/repositories/noteRepository";
+import { photoRepository } from "@/db/repositories/photoRepository";
 import { syncRepository } from "@/db/repositories/syncRepository";
 import { useUserStore } from "@/store";
 import { syncEngine } from "@/sync";
@@ -12,6 +13,7 @@ function toNoteItem(local: LocalNote): NoteItem {
     id: local.id,
     calendarId: local.calendarId,
     title: local.title,
+    emoji: local.emoji,
     content: local.content,
     date: local.date,
     createdAt: local.createdAt,
@@ -66,6 +68,7 @@ export function useNotes(startDate?: string, endDate?: string, date?: string) {
         userId,
         calendarId: body.calendarId,
         title: body.title,
+        emoji: body.emoji,
         content: body.content,
         date: body.date,
         createdAt: now,
@@ -148,8 +151,9 @@ export function useNotes(startDate?: string, endDate?: string, date?: string) {
     mutationFn: async (id: string) => {
       if (!user?.id) throw new Error("User not authenticated");
 
-      // 1. Local soft delete
+      // 1. Local soft delete (including associated photo attachments)
       await noteRepository.softDelete(id);
+      await photoRepository.softDeleteByNoteId(id);
 
       // 2. Queue sync
       await syncRepository.enqueue({
@@ -161,6 +165,7 @@ export function useNotes(startDate?: string, endDate?: string, date?: string) {
 
       // 3. Trigger sync engine
       syncEngine.trigger("delete-note");
+      queryClient.invalidateQueries({ queryKey: ["photos"] });
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey });

@@ -7,6 +7,7 @@ import { EventForm } from "@/components/events/EventForm";
 import { EventModalDialog } from "@/components/events/EventModalDialog";
 import { NoteDetailModal } from "@/components/notes/NoteDetailModal";
 import { NoteEditorModal } from "@/components/notes/NoteEditorModal";
+import { PhotoFullscreenViewer } from "@/components/photos/PhotoFullscreenViewer";
 import {
   SearchFiltersBar,
   SearchResultsList,
@@ -20,7 +21,7 @@ import {
   useNotes,
 } from "@/hooks";
 import { useCalendarStore, useCalendarWorkspaceStore } from "@/store";
-import type { EventItem, NoteItem } from "@/types";
+import type { EventItem, NoteItem, PhotoAttachmentItem } from "@/types";
 import type { AnySearchResult } from "@/types/search.types";
 
 export function SearchPage() {
@@ -49,6 +50,7 @@ export function SearchPage() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
   const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
+  const [viewerPhotos, setViewerPhotos] = useState<PhotoAttachmentItem[] | null>(null);
 
   // Sync calendar filter when global calendar changes
   useEffect(() => {
@@ -198,6 +200,8 @@ export function SearchPage() {
             search.setCustomStartDate(s);
             search.setCustomEndDate(e);
           }}
+          hasPhotosOnly={search.hasPhotosOnly}
+          onToggleHasPhotosOnly={() => search.setHasPhotosOnly((v) => !v)}
           onResetFilters={search.resetFilters}
           hasActiveFilter={search.hasActiveFilter}
         />
@@ -214,6 +218,7 @@ export function SearchPage() {
             activeIndex={activeIndex}
             onSelectResult={handleSelectResult}
             onJumpToDate={handleJumpToDate}
+            onOpenPhotos={(photos) => setViewerPhotos(photos)}
             onLoadMore={search.loadMore}
             onResetFilters={search.resetFilters}
           />
@@ -298,11 +303,18 @@ export function SearchPage() {
         note={editingNote}
         onSave={async (values) => {
           if (!editingNote) return;
-          await updateNote(editingNote.id, values);
+          const updated = await updateNote(editingNote.id, values);
           setEditingNote(null);
           search.invalidate();
+          return updated;
         }}
         onClose={() => setEditingNote(null)}
+      />
+
+      <PhotoFullscreenViewer
+        photos={viewerPhotos ?? []}
+        open={viewerPhotos !== null}
+        onClose={() => setViewerPhotos(null)}
       />
     </motion.div>
   );

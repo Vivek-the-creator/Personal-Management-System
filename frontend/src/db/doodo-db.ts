@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { FestivalRecord } from "@/types/festival.types";
+import type { PhotoUploadStatus } from "@/types/photo.types";
 
 export type LocalFestival = FestivalRecord;
 
@@ -52,6 +53,7 @@ export interface LocalNote {
   userId: string;
   calendarId?: string;
   title?: string;
+  emoji?: string;
   content: string;
   date: string;             // ISO — the calendar date this note belongs to
   createdAt: string;        // ISO
@@ -59,6 +61,36 @@ export interface LocalNote {
   serverUpdatedAt: string | null;
   syncStatus: SyncStatus;
   deletedAt: string | null;
+}
+
+export interface LocalPhotoAttachment {
+  id: string;
+  userId: string;
+  noteId: string;
+  date: string;             // ISO — matches note's calendar date
+  originalFileName: string;
+  mimeType: string;
+  fileSize: number;
+  width: number;
+  height: number;
+  caption?: string;
+  sortOrder: number;
+  remoteStorageKey?: string | null;
+  uploadStatus: PhotoUploadStatus;
+  uploadError?: string | null;
+  createdAt: string;        // ISO
+  localUpdatedAt: string;   // ISO
+  serverUpdatedAt: string | null;
+  syncStatus: SyncStatus;
+  deletedAt: string | null;
+}
+
+export interface LocalPhotoBlob {
+  photoId: string;          // Primary key — matches LocalPhotoAttachment.id
+  userId: string;
+  originalBlob: Blob | null;
+  thumbnailBlob: Blob;
+  updatedAt: string;        // ISO
 }
 
 export interface LocalSettings {
@@ -94,6 +126,7 @@ export type SyncOperationType =
   | "CREATE_CALENDAR" | "UPDATE_CALENDAR" | "DELETE_CALENDAR"
   | "CREATE_EVENT"    | "UPDATE_EVENT"    | "DELETE_EVENT"
   | "CREATE_NOTE"     | "UPDATE_NOTE"     | "DELETE_NOTE"
+  | "CREATE_PHOTO"    | "UPDATE_PHOTO"    | "DELETE_PHOTO"
   | "CREATE_REMINDER" | "UPDATE_REMINDER" | "DELETE_REMINDER"
   | "UPDATE_SETTINGS";
 
@@ -123,6 +156,8 @@ export class DoodoLocalDB extends Dexie {
   calendars!: EntityTable<LocalCalendar, "id">;
   events!: EntityTable<LocalEvent, "id">;
   notes!: EntityTable<LocalNote, "id">;
+  photos!: EntityTable<LocalPhotoAttachment, "id">;
+  photoBlobs!: EntityTable<LocalPhotoBlob, "photoId">;
   settings!: EntityTable<LocalSettings, "userId">;
   reminders!: EntityTable<LocalReminder, "id">;
   festivals!: EntityTable<LocalFestival, "id">;
@@ -160,6 +195,19 @@ export class DoodoLocalDB extends Dexie {
       festivals: "id, date, year, category, *region",
       syncQueue: "++id, operationId, operation, status, createdAt",
       syncMeta:  "key",
+    });
+
+    this.version(4).stores({
+      calendars:  "id, userId, syncStatus, localUpdatedAt, deletedAt",
+      events:     "id, userId, calendarId, startAt, endAt, syncStatus, localUpdatedAt, deletedAt",
+      notes:      "id, userId, date, syncStatus, localUpdatedAt, deletedAt",
+      photos:     "id, userId, noteId, date, uploadStatus, syncStatus, localUpdatedAt, deletedAt",
+      photoBlobs: "photoId, userId",
+      settings:   "userId",
+      reminders:  "id, userId, eventId, scheduledAt, status, syncStatus",
+      festivals:  "id, date, year, category, *region",
+      syncQueue:  "++id, operationId, operation, status, createdAt",
+      syncMeta:   "key",
     });
   }
 }

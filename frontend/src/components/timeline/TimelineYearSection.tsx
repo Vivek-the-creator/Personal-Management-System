@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { PhotoAttachmentItem } from "@/types";
 import type { TimelineYearGroup, TimelineEventEntry, TimelineNoteEntry } from "@/types/timeline.types";
 import { TimelineMonthSection } from "./TimelineMonthSection";
 
@@ -8,12 +9,14 @@ interface TimelineYearSectionProps {
   yearGroup: TimelineYearGroup;
   onSelectEvent: (event: TimelineEventEntry) => void;
   onSelectNote: (note: TimelineNoteEntry) => void;
+  onSelectPhoto?: (photos: PhotoAttachmentItem[], initialIndex?: number) => void;
 }
 
 export function TimelineYearSection({
   yearGroup,
   onSelectEvent,
   onSelectNote,
+  onSelectPhoto,
 }: TimelineYearSectionProps) {
   const { year, monthGroups, totalEntries } = yearGroup;
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -56,6 +59,7 @@ export function TimelineYearSection({
               monthGroup={mg}
               onSelectEvent={onSelectEvent}
               onSelectNote={onSelectNote}
+              onSelectPhoto={onSelectPhoto}
             />
           ))}
         </div>

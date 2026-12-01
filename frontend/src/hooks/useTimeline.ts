@@ -102,6 +102,7 @@ export function useTimeline() {
       const yearGroups = buildTimelineGroups({
         events: result.events,
         notes: result.notes,
+        photos: result.photos,
         calendars: result.calendars,
         typeFilter,
         timeHorizon,

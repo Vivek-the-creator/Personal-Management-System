@@ -1,4 +1,4 @@
-import { db, type LocalCalendar, type LocalEvent, type LocalNote } from "@/db";
+import { db, type LocalCalendar, type LocalEvent, type LocalNote, type LocalPhotoAttachment } from "@/db";
 import { expandEventOccurrences } from "@/utils/recurrence.utils";
 
 export interface TimelineDataResult {
@@ -8,6 +8,7 @@ export interface TimelineDataResult {
     isOccurrence: boolean;
   })[];
   notes: LocalNote[];
+  photos: LocalPhotoAttachment[];
   calendars: LocalCalendar[];
 }
 
@@ -95,9 +96,20 @@ export const timelineRepository = {
       return true;
     });
 
+    const filteredNoteIds = new Set(filteredNotes.map((n) => n.id));
+    const allPhotos = await db.photos.where("userId").equals(userId).toArray();
+    const filteredPhotos = allPhotos
+      .filter((p) => !p.deletedAt && filteredNoteIds.has(p.noteId))
+      .sort((a, b) =>
+        a.sortOrder !== b.sortOrder
+          ? a.sortOrder - b.sortOrder
+          : a.createdAt.localeCompare(b.createdAt)
+      );
+
     return {
       events: expandedEvents,
       notes: filteredNotes,
+      photos: filteredPhotos,
       calendars: activeCalendars,
     };
   },

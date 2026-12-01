@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CalendarGrid } from "@/components/calendar/CalendarGrid";
 import { SelectedDatePanel } from "@/components/calendar/SelectedDatePanel";
+import { TodayHighlightsBar } from "@/components/calendar/TodayHighlightsBar";
 import { EventDetailsModal } from "@/components/events/EventDetailsModal";
 import { EventForm } from "@/components/events/EventForm";
 import { EventModalDialog } from "@/components/events/EventModalDialog";
 import { NoteDetailModal } from "@/components/notes/NoteDetailModal";
 import { NoteEditorModal } from "@/components/notes/NoteEditorModal";
-import { useCalendarEngine, useEvents, useFestivals, useNotes } from "@/hooks";
+import { PhotoFullscreenViewer } from "@/components/photos/PhotoFullscreenViewer";
+import { useCalendarEngine, useEvents, useFestivals, useNotes, usePhotosByDateRange } from "@/hooks";
 import { useCalendarStore } from "@/store";
-import type { EventFormValues, EventItem, NoteItem } from "@/types";
+import type { EventFormValues, EventItem, NoteItem, PhotoAttachmentItem } from "@/types";
 import { addDays, dateKey } from "@/utils/calendar";
 
 export function MonthCalendar() {
@@ -38,6 +40,12 @@ export function MonthCalendar() {
   const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
 
+  // Fullscreen Photo Viewer state
+  const [photoViewerState, setPhotoViewerState] = useState<{
+    photos: PhotoAttachmentItem[];
+    index: number;
+  } | null>(null);
+
   // Calculate visible date range for month
   const startDateStr = useMemo(
     () => (month.days[0] ? month.days[0].date.toISOString() : undefined),
@@ -57,6 +65,11 @@ export function MonthCalendar() {
   );
 
   const { notes, createNote, updateNote, deleteNote } = useNotes(
+    startDateStr,
+    endDateStr
+  );
+
+  const { photosByDate } = usePhotosByDateRange(
     startDateStr,
     endDateStr
   );
@@ -104,6 +117,11 @@ export function MonthCalendar() {
     if (!selectedDate) return [];
     return festivalsByDate[dateKey(selectedDate)] || [];
   }, [festivalsByDate, selectedDate]);
+
+  const selectedDatePhotos = useMemo(() => {
+    if (!selectedDate) return [];
+    return photosByDate[dateKey(selectedDate)] || [];
+  }, [photosByDate, selectedDate]);
 
   const selectDate = useCallback(
     (date: Date) => {
@@ -168,18 +186,30 @@ export function MonthCalendar() {
     setEditingEvent(null);
   }
 
-  async function handleCreateNoteSave(values: { title?: string; content: string; date: string }) {
-    await createNote(values);
+  async function handleCreateNoteSave(values: { title?: string; emoji?: string; content: string; date: string }) {
+    return createNote(values);
   }
 
-  async function handleEditNoteSave(values: { title?: string; content: string; date: string }) {
+  async function handleEditNoteSave(values: { title?: string; emoji?: string; content: string; date: string }) {
     if (!editingNote) return;
-    await updateNote(editingNote.id, values);
+    return updateNote(editingNote.id, values);
   }
 
   return (
-    <div className="flex min-w-0 gap-4 lg:gap-5">
-      <div className="min-w-0 flex-1">
+    <div className="flex h-[calc(100dvh-12.25rem)] min-h-[26rem] min-w-0 gap-4 md:h-[calc(100dvh-10.25rem)] lg:h-[calc(100dvh-6.75rem)] lg:gap-5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="shrink-0">
+          <TodayHighlightsBar
+            events={events}
+            notes={notes}
+            festivalsByDate={festivalsByDate}
+            photosByDate={photosByDate}
+            onJumpToDate={selectDate}
+            onEventClick={(evt) => setViewingEvent(evt)}
+            onNoteClick={(note) => setViewingNote(note)}
+            onPhotoClick={(photos, index = 0) => setPhotoViewerState({ photos, index })}
+          />
+        </div>
         <CalendarGrid
           month={month}
           weekdayLabels={weekdayLabels}
@@ -188,8 +218,10 @@ export function MonthCalendar() {
           eventsByDate={eventsByDate}
           notesByDate={notesByDate}
           festivalsByDate={festivalsByDate}
+          photosByDate={photosByDate}
           onSelectDate={selectDate}
           onEventClick={(evt) => setViewingEvent(evt)}
+          onPhotoClick={(photos) => setPhotoViewerState({ photos, index: 0 })}
           onKeyDown={handleKeyDown}
         />
       </div>
@@ -199,12 +231,14 @@ export function MonthCalendar() {
         events={selectedDateEvents}
         notes={selectedDateNotes}
         festivals={selectedDateFestivals}
+        photos={selectedDatePhotos}
         isOpen={isDetailsOpen}
         onClose={() => setDetailsOpen(false)}
         onAddEvent={() => setIsCreateEventOpen(true)}
         onAddNote={() => setIsCreateNoteOpen(true)}
         onEventClick={(evt) => setViewingEvent(evt)}
         onNoteClick={(note) => setViewingNote(note)}
+        onPhotoClick={(photos, index = 0) => setPhotoViewerState({ photos, index })}
         onJumpToDate={selectDate}
       />
 
@@ -294,6 +328,18 @@ export function MonthCalendar() {
         onDelete={async (id) => {
           await deleteNote(id);
           setViewingNote(null);
+        }}
+      />
+
+      {/* Fullscreen Photo Viewer */}
+      <PhotoFullscreenViewer
+        photos={photoViewerState?.photos ?? []}
+        initialIndex={photoViewerState?.index ?? 0}
+        open={photoViewerState !== null}
+        onClose={() => setPhotoViewerState(null)}
+        onOpenNote={(noteId) => {
+          const found = notes.find((n) => n.id === noteId);
+          if (found) setViewingNote(found);
         }}
       />
     </div>

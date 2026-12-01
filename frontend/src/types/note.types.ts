@@ -2,6 +2,7 @@ export interface NoteItem {
   id: string;
   calendarId?: string;
   title?: string;
+  emoji?: string;
   content: string;
   date: string;
   createdAt: string;
@@ -11,6 +12,7 @@ export interface NoteItem {
 export interface CreateNoteValues {
   calendarId?: string;
   title?: string;
+  emoji?: string;
   content: string;
   date: string;
 }
@@ -18,6 +20,7 @@ export interface CreateNoteValues {
 export interface UpdateNoteValues {
   calendarId?: string;
   title?: string;
+  emoji?: string;
   content?: string;
   date?: string;
 }

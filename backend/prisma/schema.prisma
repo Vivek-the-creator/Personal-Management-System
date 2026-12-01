@@ -24,6 +24,7 @@ model User {
   calendars         Calendar[]
   events            Event[]
   notes             Note[]
+  photos            PhotoAttachment[]
   reminders         Reminder[]
   pushSubscriptions PushSubscription[]
   settings          UserSettings?
@@ -124,12 +125,39 @@ model Note {
   updatedAt  DateTime  @updatedAt
   deletedAt  DateTime?
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  calendar Calendar? @relation(fields: [calendarId], references: [id], onDelete: SetNull)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendar Calendar?         @relation(fields: [calendarId], references: [id], onDelete: SetNull)
+  photos   PhotoAttachment[]
 
   @@index([userId, date])
   @@index([deletedAt])
   @@map("notes")
+}
+
+model PhotoAttachment {
+  id               String    @id @default(cuid())
+  userId           String
+  noteId           String
+  date             DateTime
+  originalFileName String
+  mimeType         String
+  fileSize         Int
+  width            Int
+  height           Int
+  caption          String?
+  sortOrder        Int       @default(0)
+  remoteStorageKey String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([noteId])
+  @@index([deletedAt])
+  @@map("photo_attachments")
 }
 
 model Reminder {

@@ -17,10 +17,10 @@ const sections = [
 export function SettingsPage() {
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="mt-2 text-sm leading-7 text-muted-foreground sm:text-base">
-          This section is prepared as the central hub for future preferences and account controls.
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="rounded-xl border border-border/70 bg-card p-5 shadow-xs">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Settings</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+          Manage your preferences, appearance, offline sync, and account settings.
         </p>
       </motion.div>
 
@@ -28,7 +28,7 @@ export function SettingsPage() {
         {sections.map((section) => {
           const Icon = section.icon;
           return (
-            <Card key={section.title} className="border-border/80 bg-card/80">
+            <Card key={section.title} className="rounded-xl border-border/70 bg-card shadow-xs">
               <CardHeader>
                 <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />

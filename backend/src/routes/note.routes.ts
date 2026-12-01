@@ -17,14 +17,14 @@ router.use(requireAuth);
 const createNoteSchema = z.object({
   calendarId: z.string().min(1).optional().nullable(),
   title: z.string().trim().max(150).optional().nullable(),
-  content: z.string().min(1, "Content is required"),
+  content: z.string(),
   date: z.string().datetime({ message: "Invalid date ISO string" }),
 });
 
 const updateNoteSchema = z.object({
   calendarId: z.string().min(1).optional().nullable(),
   title: z.string().trim().max(150).optional().nullable(),
-  content: z.string().min(1).optional(),
+  content: z.string().optional(),
   date: z.string().datetime().optional(),
 });
 

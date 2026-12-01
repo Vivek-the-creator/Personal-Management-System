@@ -13,7 +13,7 @@ export function CalendarBadge({ calendar, selected = false, compact = false }: C
   const color = getCalendarColor(calendar.color);
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex w-full min-w-0 items-center gap-2">
       <span
         className={cn(
           "grid shrink-0 place-items-center rounded-full text-sm",
@@ -23,7 +23,7 @@ export function CalendarBadge({ calendar, selected = false, compact = false }: C
       >
         <span className="text-base leading-none">{calendar.emoji}</span>
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-medium text-foreground">{calendar.name}</span>
           <span

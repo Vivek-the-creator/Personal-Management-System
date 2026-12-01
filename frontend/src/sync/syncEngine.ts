@@ -22,9 +22,11 @@ import {
   calendarRepository,
   eventRepository,
   noteRepository,
+  photoRepository,
   settingsRepository,
   reminderRepository,
 } from "@/db/repositories";
+import { syncPendingPhotoUploads } from "@/services/photo.service";
 import type {
   LocalCalendar,
   LocalEvent,
@@ -56,6 +58,7 @@ export interface SyncPullResponse {
     calendars: Record<string, unknown>[];
     events: Record<string, unknown>[];
     notes: Record<string, unknown>[];
+    photos?: Record<string, unknown>[];
     reminders?: Record<string, unknown>[];
     settings: Record<string, unknown> | null;
   };
@@ -201,6 +204,7 @@ class SyncEngine {
     try {
       await this._pushPhase();
       await this._pullPhase();
+      await syncPendingPhotoUploads(this._userId);
 
       this._lastSyncedAt = new Date().toISOString();
       this._pendingCount = await syncRepository.getPendingCount();
@@ -317,6 +321,8 @@ class SyncEngine {
       await eventRepository.markSynced(id, serverUpdatedAt);
     } else if (operation.includes("_NOTE")) {
       await noteRepository.markSynced(id, serverUpdatedAt);
+    } else if (operation.includes("_PHOTO")) {
+      await photoRepository.markSynced(id, serverUpdatedAt);
     } else if (operation.includes("_CALENDAR")) {
       await calendarRepository.markSynced(id, serverUpdatedAt);
     } else if (operation.includes("_REMINDER")) {
@@ -383,6 +389,7 @@ class SyncEngine {
         changes.calendars.length +
         changes.events.length +
         changes.notes.length +
+        (changes.photos?.length ?? 0) +
         (changes.settings ? 1 : 0);
 
       await this._applyPullChanges(changes);
@@ -486,6 +493,69 @@ class SyncEngine {
         syncStatus: "synced",
         deletedAt: (note.deletedAt as string | null) ?? null,
       });
+    }
+
+    // Photos
+    if (changes.photos) {
+      for (const raw of changes.photos) {
+        const photo = raw as Record<string, unknown>;
+        const id = photo.id as string;
+        const deletedAt = (photo.deletedAt as string | null) ?? null;
+        const existing = await photoRepository.getById(id);
+
+        if (existing?.syncStatus === "pending") continue;
+
+        if (deletedAt) {
+          await photoRepository.upsertMetadata({
+            id,
+            userId: this._userId,
+            noteId: photo.noteId as string,
+            date: photo.date as string,
+            originalFileName: photo.originalFileName as string,
+            mimeType: photo.mimeType as string,
+            fileSize: Number(photo.fileSize) || 0,
+            width: Number(photo.width) || 0,
+            height: Number(photo.height) || 0,
+            caption: photo.caption as string | undefined,
+            sortOrder: Number(photo.sortOrder) || 0,
+            remoteStorageKey: (photo.remoteStorageKey as string | null) ?? null,
+            uploadStatus: existing?.uploadStatus ?? "synced",
+            createdAt: photo.createdAt as string,
+            localUpdatedAt: now,
+            serverUpdatedAt: photo.updatedAt as string,
+            syncStatus: "synced",
+            deletedAt,
+          });
+          continue;
+        }
+
+        const hasLocalOriginal = Boolean(await photoRepository.getOriginalBlob(id));
+        await photoRepository.upsertMetadata({
+          id,
+          userId: this._userId,
+          noteId: photo.noteId as string,
+          date: photo.date as string,
+          originalFileName: photo.originalFileName as string,
+          mimeType: photo.mimeType as string,
+          fileSize: Number(photo.fileSize) || 0,
+          width: Number(photo.width) || 0,
+          height: Number(photo.height) || 0,
+          caption: photo.caption as string | undefined,
+          sortOrder: Number(photo.sortOrder) || 0,
+          remoteStorageKey: (photo.remoteStorageKey as string | null) ?? null,
+          uploadStatus:
+            existing?.uploadStatus && existing.uploadStatus !== "local-only"
+              ? existing.uploadStatus
+              : photo.remoteStorageKey || hasLocalOriginal
+                ? "synced"
+                : "pending",
+          createdAt: photo.createdAt as string,
+          localUpdatedAt: now,
+          serverUpdatedAt: photo.updatedAt as string,
+          syncStatus: "synced",
+          deletedAt: null,
+        });
+      }
     }
 
     // Reminders

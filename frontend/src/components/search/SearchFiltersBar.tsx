@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Camera, ChevronDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,6 +23,8 @@ interface SearchFiltersBarProps {
   customStartDate?: string;
   customEndDate?: string;
   onSetCustomRange: (start?: string, end?: string) => void;
+  hasPhotosOnly?: boolean;
+  onToggleHasPhotosOnly?: () => void;
   onResetFilters: () => void;
   hasActiveFilter: boolean;
   compact?: boolean;
@@ -38,6 +40,8 @@ export function SearchFiltersBar({
   customStartDate,
   customEndDate,
   onSetCustomRange,
+  hasPhotosOnly = false,
+  onToggleHasPhotosOnly,
   onResetFilters,
   hasActiveFilter,
   compact = false,
@@ -189,6 +193,20 @@ export function SearchFiltersBar({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* With Photos Toggle */}
+        {onToggleHasPhotosOnly && (category === "all" || category === "notes") && (
+          <Button
+            variant={hasPhotosOnly ? "default" : "outline"}
+            size="sm"
+            onClick={onToggleHasPhotosOnly}
+            aria-pressed={hasPhotosOnly}
+            className="h-7 gap-1 rounded-lg px-2 text-xs"
+          >
+            <Camera className="h-3 w-3" />
+            With Photos
+          </Button>
+        )}
 
         {/* Custom Date Range Toggle */}
         {category !== "calendars" && (

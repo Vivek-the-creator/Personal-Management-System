@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma";
 import { AppError } from "../middlewares/error.middleware";
+import { photoStorage } from "./storage.service";
 import type {
   SyncPushOperation,
   SyncPushResult,
@@ -205,10 +206,113 @@ async function applyOperation(
         return { operationId: op.operationId, status: "applied" };
       }
 
+      const deletedAt = new Date();
       await prisma.note.update({
+        where: { id: entityId },
+        data: { deletedAt },
+      });
+
+      const attachedPhotos = await prisma.photoAttachment.findMany({
+        where: { noteId: entityId, userId, deletedAt: null },
+        select: { id: true },
+      });
+
+      if (attachedPhotos.length > 0) {
+        await prisma.photoAttachment.updateMany({
+          where: { noteId: entityId, userId, deletedAt: null },
+          data: { deletedAt },
+        });
+        await Promise.all(
+          attachedPhotos.map((p) => photoStorage.deletePhotoFolder(userId, p.id))
+        );
+      }
+
+      return { operationId: op.operationId, status: "applied" };
+    }
+
+    case "CREATE_PHOTO": {
+      const note = await prisma.note.findFirst({
+        where: { id: payload.noteId as string, userId },
+      });
+      if (!note) {
+        return { operationId: op.operationId, status: "error", errorMessage: "Associated note not found" };
+      }
+
+      const existing = await prisma.photoAttachment.findFirst({
+        where: { id: entityId, userId },
+      });
+      if (existing) {
+        return {
+          operationId: op.operationId,
+          status: "duplicate",
+          serverEntity: formatPhoto(existing),
+        };
+      }
+
+      const created = await prisma.photoAttachment.create({
+        data: {
+          id: entityId,
+          userId,
+          noteId: payload.noteId as string,
+          date: new Date(payload.date as string),
+          originalFileName: (payload.originalFileName as string) || "photo.jpg",
+          mimeType: (payload.mimeType as string) || "image/jpeg",
+          fileSize: Number(payload.fileSize) || 0,
+          width: Number(payload.width) || 0,
+          height: Number(payload.height) || 0,
+          caption: (payload.caption as string)?.trim() || null,
+          sortOrder: Number(payload.sortOrder) || 0,
+          remoteStorageKey: (payload.remoteStorageKey as string) || null,
+        },
+      });
+
+      return {
+        operationId: op.operationId,
+        status: "applied",
+        serverEntity: formatPhoto(created),
+      };
+    }
+
+    case "UPDATE_PHOTO": {
+      const existing = await prisma.photoAttachment.findFirst({
+        where: { id: entityId, userId, deletedAt: null },
+      });
+
+      if (!existing) {
+        return { operationId: op.operationId, status: "error", errorMessage: "Photo attachment not found" };
+      }
+
+      const updated = await prisma.photoAttachment.update({
+        where: { id: entityId },
+        data: {
+          ...(payload.caption !== undefined && { caption: (payload.caption as string)?.trim() || null }),
+          ...(payload.sortOrder !== undefined && { sortOrder: Number(payload.sortOrder) }),
+          ...(payload.date !== undefined && { date: new Date(payload.date as string) }),
+          ...(payload.remoteStorageKey !== undefined && { remoteStorageKey: (payload.remoteStorageKey as string) || null }),
+        },
+      });
+
+      return {
+        operationId: op.operationId,
+        status: "applied",
+        serverEntity: formatPhoto(updated),
+      };
+    }
+
+    case "DELETE_PHOTO": {
+      const existing = await prisma.photoAttachment.findFirst({
+        where: { id: entityId, userId },
+      });
+
+      if (!existing) {
+        return { operationId: op.operationId, status: "applied" };
+      }
+
+      await prisma.photoAttachment.update({
         where: { id: entityId },
         data: { deletedAt: new Date() },
       });
+      await photoStorage.deletePhotoFolder(userId, entityId);
 
       return { operationId: op.operationId, status: "applied" };
     }
@@ -445,6 +549,18 @@ export async function processPull(
     take: limit,
   });
 
+  const photos = await prisma.photoAttachment.findMany({
+    where: {
+      userId,
+      OR: [
+        { updatedAt: { gt: cursorDate } },
+        { deletedAt: { gt: cursorDate } },
+      ],
+    },
+    orderBy: { updatedAt: "asc" },
+    take: limit,
+  });
+
   const settings = await prisma.userSettings.findFirst({
     where: {
       userId,
@@ -465,16 +581,24 @@ export async function processPull(
     updateMax(n.updatedAt);
     if (n.deletedAt) updateMax(n.deletedAt);
   });
+  photos.forEach((p) => {
+    updateMax(p.updatedAt);
+    if (p.deletedAt) updateMax(p.deletedAt);
+  });
   if (settings) updateMax(settings.updatedAt);
 
   const hasMore =
-    calendars.length === limit || events.length === limit || notes.length === limit;
+    calendars.length === limit ||
+    events.length === limit ||
+    notes.length === limit ||
+    photos.length === limit;
 
   return {
     changes: {
       calendars: calendars.map(formatCalendar),
       events: events.map(formatEvent),
       notes: notes.map(formatNote),
+      photos: photos.map(formatPhoto),
       settings: settings
         ? {
             theme: settings.theme,
@@ -539,6 +663,25 @@ function formatNote(n: any) {
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
     deletedAt: n.deletedAt ? n.deletedAt.toISOString() : null,
+  };
+}
+
+function formatPhoto(p: any) {
+  return {
+    id: p.id,
+    noteId: p.noteId,
+    date: p.date.toISOString(),
+    originalFileName: p.originalFileName,
+    mimeType: p.mimeType,
+    fileSize: p.fileSize,
+    width: p.width,
+    height: p.height,
+    caption: p.caption ?? undefined,
+    sortOrder: p.sortOrder,
+    remoteStorageKey: p.remoteStorageKey ?? null,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+    deletedAt: p.deletedAt ? p.deletedAt.toISOString() : null,
   };
 }
 

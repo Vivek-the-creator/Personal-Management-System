@@ -73,7 +73,7 @@ export async function createNote(
   userId: string,
   body: CreateNoteBody
 ): Promise<NoteDTO> {
-  if (!body.content || !body.content.trim()) {
+  if (body.content === undefined || body.content === null) {
     throw new AppError(400, "Content is required");
   }
 

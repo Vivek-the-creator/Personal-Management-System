@@ -26,6 +26,12 @@ export type {
   UpdateNoteValues,
 } from "./note.types";
 export type {
+  PhotoUploadStatus,
+  PhotoAttachmentItem,
+  StagedPhotoAttachment,
+  PhotoValidationResult,
+} from "./photo.types";
+export type {
   ReminderItem,
   ReminderType,
   ReminderFormConfig,

@@ -8,8 +8,8 @@ import type {
   TimelineTimeHorizon,
   TimelineYearGroup,
 } from "@/types/timeline.types";
-import type { CalendarWorkspace, EventItem, NoteItem } from "@/types";
-import type { LocalCalendar, LocalEvent, LocalNote } from "@/db";
+import type { CalendarWorkspace, EventItem, NoteItem, PhotoAttachmentItem } from "@/types";
+import type { LocalCalendar, LocalEvent, LocalNote, LocalPhotoAttachment } from "@/db";
 import { MONTH_NAMES, dateKey } from "./calendar";
 
 /**
@@ -81,6 +81,27 @@ export function toNoteItem(local: LocalNote): NoteItem {
   };
 }
 
+export function toPhotoAttachmentItem(local: LocalPhotoAttachment): PhotoAttachmentItem {
+  return {
+    id: local.id,
+    userId: local.userId,
+    noteId: local.noteId,
+    date: local.date,
+    originalFileName: local.originalFileName,
+    mimeType: local.mimeType,
+    fileSize: local.fileSize,
+    width: local.width,
+    height: local.height,
+    caption: local.caption,
+    sortOrder: local.sortOrder,
+    remoteStorageKey: local.remoteStorageKey,
+    uploadStatus: local.uploadStatus,
+    uploadError: local.uploadError,
+    createdAt: local.createdAt,
+    updatedAt: local.localUpdatedAt,
+  };
+}
+
 interface GroupingOptions {
   events: (LocalEvent & {
     occurrenceStartAt: string;
@@ -88,6 +109,7 @@ interface GroupingOptions {
     isOccurrence: boolean;
   })[];
   notes: LocalNote[];
+  photos?: LocalPhotoAttachment[];
   calendars: LocalCalendar[];
   typeFilter: TimelineFilterType;
   timeHorizon: TimelineTimeHorizon;
@@ -102,12 +124,21 @@ export function buildTimelineGroups(options: GroupingOptions): TimelineYearGroup
   const {
     events,
     notes,
+    photos = [],
     calendars,
     typeFilter,
     timeHorizon,
     customStartDate,
     customEndDate,
   } = options;
+
+  const photosByNoteId = new Map<string, PhotoAttachmentItem[]>();
+  for (const p of photos) {
+    if (p.deletedAt) continue;
+    const list = photosByNoteId.get(p.noteId) ?? [];
+    list.push(toPhotoAttachmentItem(p));
+    photosByNoteId.set(p.noteId, list);
+  }
 
   const calendarMap = new Map<string, CalendarWorkspace>();
   for (const c of calendars) {
@@ -200,6 +231,7 @@ export function buildTimelineGroups(options: GroupingOptions): TimelineYearGroup
         date: n.date,
         updatedAt: n.localUpdatedAt,
         calendar: n.calendarId ? calendarMap.get(n.calendarId) : undefined,
+        photos: photosByNoteId.get(n.id),
         rawNote,
       };
 

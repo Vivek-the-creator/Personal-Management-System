@@ -5,6 +5,7 @@ import userRoutes from "./user.routes";
 import calendarRoutes from "./calendar.routes";
 import eventRoutes from "./event.routes";
 import noteRoutes from "./note.routes";
+import photoRoutes from "./photo.routes";
 import reminderRoutes from "./reminder.routes";
 import pushRoutes from "./push.routes";
 import syncRoutes from "./sync.routes";
@@ -28,6 +29,9 @@ router.use("/events", eventRoutes);
 
 // /api/v1/notes/*
 router.use("/notes", noteRoutes);
+
+// /api/v1/photos/*
+router.use("/photos", photoRoutes);
 
 // /api/v1/reminders/*
 router.use("/reminders", reminderRoutes);

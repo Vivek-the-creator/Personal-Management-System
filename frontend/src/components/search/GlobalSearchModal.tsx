@@ -7,6 +7,7 @@ import { EventForm } from "@/components/events/EventForm";
 import { EventModalDialog } from "@/components/events/EventModalDialog";
 import { NoteDetailModal } from "@/components/notes/NoteDetailModal";
 import { NoteEditorModal } from "@/components/notes/NoteEditorModal";
+import { PhotoFullscreenViewer } from "@/components/photos/PhotoFullscreenViewer";
 import { Button } from "@/components/ui/button";
 import { useEvents, useGlobalSearch, useNotes } from "@/hooks";
 import {
@@ -14,7 +15,7 @@ import {
   useCalendarWorkspaceStore,
   useSearchModalStore,
 } from "@/store";
-import type { EventItem, NoteItem } from "@/types";
+import type { EventItem, NoteItem, PhotoAttachmentItem } from "@/types";
 import type { AnySearchResult } from "@/types/search.types";
 import { SearchFiltersBar } from "./SearchFiltersBar";
 import { SearchResultsList } from "./SearchResultsList";
@@ -46,6 +47,7 @@ export function GlobalSearchModal() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
   const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
+  const [viewerPhotos, setViewerPhotos] = useState<PhotoAttachmentItem[] | null>(null);
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
@@ -238,6 +240,8 @@ export function GlobalSearchModal() {
                     search.setCustomStartDate(s);
                     search.setCustomEndDate(e);
                   }}
+                  hasPhotosOnly={search.hasPhotosOnly}
+                  onToggleHasPhotosOnly={() => search.setHasPhotosOnly((v) => !v)}
                   onResetFilters={search.resetFilters}
                   hasActiveFilter={search.hasActiveFilter}
                 />
@@ -254,6 +258,10 @@ export function GlobalSearchModal() {
                     activeIndex={activeIndex}
                     onSelectResult={handleSelectResult}
                     onJumpToDate={handleJumpToDate}
+                    onOpenPhotos={(photos) => {
+                      closeSearch();
+                      setViewerPhotos(photos);
+                    }}
                     onLoadMore={search.loadMore}
                     onResetFilters={search.resetFilters}
                   />
@@ -362,11 +370,18 @@ export function GlobalSearchModal() {
         note={editingNote}
         onSave={async (values) => {
           if (!editingNote) return;
-          await updateNote(editingNote.id, values);
+          const updated = await updateNote(editingNote.id, values);
           setEditingNote(null);
           search.invalidate();
+          return updated;
         }}
         onClose={() => setEditingNote(null)}
+      />
+
+      <PhotoFullscreenViewer
+        photos={viewerPhotos ?? []}
+        open={viewerPhotos !== null}
+        onClose={() => setViewerPhotos(null)}
       />
     </>
   );

@@ -90,7 +90,7 @@ export function TimelineHeader({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border/70 bg-card/60 p-4 shadow-sm backdrop-blur-sm sm:p-5">
+    <div className="space-y-3 rounded-2xl border border-border/60 bg-card p-4 shadow-xs sm:p-5">
       {/* Top Bar: Title, Calendar Switcher, Jump to Today */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

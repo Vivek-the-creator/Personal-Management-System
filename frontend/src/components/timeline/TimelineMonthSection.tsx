@@ -1,3 +1,4 @@
+import type { PhotoAttachmentItem } from "@/types";
 import type { TimelineMonthGroup, TimelineEventEntry, TimelineNoteEntry } from "@/types/timeline.types";
 import { TimelineDayNode } from "./TimelineDayNode";
 
@@ -5,12 +6,14 @@ interface TimelineMonthSectionProps {
   monthGroup: TimelineMonthGroup;
   onSelectEvent: (event: TimelineEventEntry) => void;
   onSelectNote: (note: TimelineNoteEntry) => void;
+  onSelectPhoto?: (photos: PhotoAttachmentItem[], initialIndex?: number) => void;
 }
 
 export function TimelineMonthSection({
   monthGroup,
   onSelectEvent,
   onSelectNote,
+  onSelectPhoto,
 }: TimelineMonthSectionProps) {
   const { month, year, monthName, dateGroups, totalEntries } = monthGroup;
 
@@ -39,6 +42,7 @@ export function TimelineMonthSection({
             dateGroup={dg}
             onSelectEvent={onSelectEvent}
             onSelectNote={onSelectNote}
+            onSelectPhoto={onSelectPhoto}
           />
         ))}
       </div>

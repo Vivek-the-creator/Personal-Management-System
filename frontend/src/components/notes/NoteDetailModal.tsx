@@ -2,6 +2,9 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, FileText, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PhotoThumbnail } from "@/components/photos/PhotoThumbnail";
+import { PhotoFullscreenViewer } from "@/components/photos/PhotoFullscreenViewer";
+import { usePhotosByNote } from "@/hooks";
 import type { NoteItem } from "@/types";
 import { sanitizeHtml } from "@/utils/html-sanitizer.utils";
 
@@ -20,6 +23,8 @@ export function NoteDetailModal({
 }: NoteDetailModalProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const { photos } = usePhotosByNote(note?.id);
 
   if (!note) return null;
 
@@ -66,20 +71,20 @@ export function NoteDetailModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-2xl"
+          className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-xl"
         >
           {/* Header */}
-          <div className="flex shrink-0 items-start justify-between gap-3">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/50 pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-teal/12 text-brand-teal">
                 <FileText className="h-5 w-5" />
               </span>
               <div>
                 <h2 className="text-lg font-bold text-foreground">
-                  {note.title || "Untitled Entry"}
+                  {note.title || "Untitled Memory"}
                 </h2>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" /> {dateStr} · Updated at {updatedStr}
+                  <Calendar className="h-3.5 w-3.5 text-brand-teal" /> {dateStr} · Updated at {updatedStr}
                 </span>
               </div>
             </div>
@@ -89,12 +94,50 @@ export function NoteDetailModal({
             </Button>
           </div>
 
-          {/* Sanitized Rich Text Content Area */}
-          <div className="mt-4 flex-1 overflow-y-auto pr-1">
-            <div
-              className="prose dark:prose-invert prose-sm rounded-xl border border-border/60 bg-muted/20 p-4 text-foreground leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
-            />
+          {/* Sanitized Rich Text Content & Photo Memories */}
+          <div className="mt-4 flex-1 space-y-4 overflow-y-auto pr-1">
+            {photos.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-teal">
+                  Photo Memories ({photos.length})
+                </h3>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {photos.map((photo, idx) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() => setViewerIndex(idx)}
+                      className="group relative overflow-hidden rounded-xl border border-border/60 bg-muted/20 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label={`Open photo ${photo.caption || photo.originalFileName}`}
+                    >
+                      <PhotoThumbnail
+                        photoId={photo.id}
+                        alt={photo.caption || photo.originalFileName}
+                        className="aspect-[4/3] w-full transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
+                      {photo.caption && (
+                        <p className="truncate border-t border-border/50 bg-card/90 px-2 py-1 text-[11px] text-foreground">
+                          {photo.caption}
+                        </p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {note.content.trim() ? (
+              <div
+                className="prose dark:prose-invert prose-sm rounded-xl border border-border/55 bg-brand-lavender/35 p-4 text-foreground leading-relaxed dark:bg-brand-lavender/20"
+                dangerouslySetInnerHTML={{ __html: cleanContentHtml }}
+              />
+            ) : (
+              photos.length === 0 && (
+                <div className="rounded-xl border border-dashed border-border/60 bg-muted/15 p-4 text-center text-xs text-muted-foreground">
+                  Empty note
+                </div>
+              )
+            )}
           </div>
 
           {/* Delete Confirmation Banner */}
@@ -135,6 +178,13 @@ export function NoteDetailModal({
             </div>
           )}
         </motion.div>
+
+        <PhotoFullscreenViewer
+          photos={photos}
+          initialIndex={viewerIndex ?? 0}
+          open={viewerIndex !== null}
+          onClose={() => setViewerIndex(null)}
+        />
       </motion.div>
     </AnimatePresence>
   );

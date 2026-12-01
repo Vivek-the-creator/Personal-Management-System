@@ -1,4 +1,4 @@
-import type { EventItem, NoteItem, CalendarWorkspace } from "@/types";
+import type { EventItem, NoteItem, CalendarWorkspace, PhotoAttachmentItem } from "@/types";
 
 export type TimelineFilterType = "all" | "events" | "notes";
 export type TimelineTimeHorizon = "all" | "past" | "today" | "upcoming";
@@ -35,6 +35,7 @@ export interface TimelineNoteEntry {
   date: string; // ISO date
   updatedAt: string;
   calendar?: CalendarWorkspace;
+  photos?: PhotoAttachmentItem[];
   rawNote: NoteItem;
 }
 

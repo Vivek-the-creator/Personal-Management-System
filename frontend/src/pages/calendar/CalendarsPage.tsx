@@ -3,7 +3,7 @@ import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { useDocumentTitle } from "@/hooks";
 
 export function CalendarsPage() {
-  useDocumentTitle("Calendar — Chronicle");
+  useDocumentTitle("Calendar — Doodo");
 
   return (
     <motion.div

@@ -88,7 +88,7 @@ export function FestivalsPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            <Sparkles className="h-5 w-5 text-brand-purple" />
             <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               Festivals &amp; Holidays
             </h1>
@@ -119,11 +119,11 @@ export function FestivalsPage() {
             {upcomingFestivals.map((fest) => (
               <Card
                 key={`upcoming-${fest.id}`}
-                className="border-amber-500/20 bg-amber-500/5 transition hover:border-amber-500/40"
+                className="border-brand-purple/20 bg-brand-purple/5 transition hover:border-brand-purple/40"
               >
                 <CardContent className="flex flex-col justify-between gap-3 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background text-lg shadow-xs">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-background text-lg shadow-2xs">
                       {fest.emoji}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ export function FestivalsPage() {
                           {fest.localizedName}
                         </p>
                       )}
-                      <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      <p className="mt-1 text-xs font-medium text-brand-purple">
                         {formatFestivalDate(fest.date)}
                       </p>
                     </div>

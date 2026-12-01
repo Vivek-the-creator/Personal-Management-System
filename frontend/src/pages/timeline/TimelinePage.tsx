@@ -6,6 +6,7 @@ import { EventForm } from "@/components/events/EventForm";
 import { EventModalDialog } from "@/components/events/EventModalDialog";
 import { NoteDetailModal } from "@/components/notes/NoteDetailModal";
 import { NoteEditorModal } from "@/components/notes/NoteEditorModal";
+import { PhotoFullscreenViewer } from "@/components/photos/PhotoFullscreenViewer";
 import {
   TimelineEmptyState,
   TimelineHeader,
@@ -13,7 +14,7 @@ import {
   TimelineYearSection,
 } from "@/components/timeline";
 import { useDocumentTitle, useEvents, useNotes, useTimeline } from "@/hooks";
-import type { EventItem, NoteItem } from "@/types";
+import type { EventItem, NoteItem, PhotoAttachmentItem } from "@/types";
 import type { TimelineEventEntry, TimelineNoteEntry } from "@/types/timeline.types";
 
 export function TimelinePage() {
@@ -30,6 +31,10 @@ export function TimelinePage() {
 
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
   const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
+  const [photoViewerState, setPhotoViewerState] = useState<{
+    photos: PhotoAttachmentItem[];
+    index: number;
+  } | null>(null);
 
   const isFiltered =
     Boolean(timeline.selectedCalendarId) ||
@@ -100,6 +105,9 @@ export function TimelinePage() {
               }}
               onSelectNote={(entry: TimelineNoteEntry) => {
                 setViewingNote(entry.rawNote);
+              }}
+              onSelectPhoto={(photos, index = 0) => {
+                setPhotoViewerState({ photos, index });
               }}
             />
           ))}
@@ -175,11 +183,35 @@ export function TimelinePage() {
         note={editingNote}
         onSave={async (values) => {
           if (!editingNote) return;
-          await updateNote(editingNote.id, values);
+          const updated = await updateNote(editingNote.id, values);
           setEditingNote(null);
           timeline.invalidate();
+          return updated;
         }}
         onClose={() => setEditingNote(null)}
+      />
+
+      {/* Fullscreen Photo Viewer */}
+      <PhotoFullscreenViewer
+        photos={photoViewerState?.photos ?? []}
+        initialIndex={photoViewerState?.index ?? 0}
+        open={photoViewerState !== null}
+        onClose={() => setPhotoViewerState(null)}
+        onOpenNote={(noteId) => {
+          for (const yg of timeline.yearGroups) {
+            for (const mg of yg.monthGroups) {
+              for (const dg of mg.dateGroups) {
+                const match = dg.entries.find(
+                  (e): e is TimelineNoteEntry => e.type === "note" && e.id === noteId
+                );
+                if (match) {
+                  setViewingNote(match.rawNote);
+                  return;
+                }
+              }
+            }
+          }
+        }}
       />
     </motion.div>
   );

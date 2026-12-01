@@ -7,6 +7,12 @@ export { useCalendarEngine } from "./useCalendarEngine";
 export { useCalendarWorkspaces } from "./useCalendarWorkspaces";
 export { useEvents } from "./useEvents";
 export { useNotes } from "./useNotes";
+export {
+  usePhotosByDateRange,
+  usePhotosByNote,
+  usePhotoMutations,
+  usePhotoUrl,
+} from "./usePhotos";
 export { usePushNotifications } from "./usePushNotifications";
 export { useReminders } from "./useReminders";
 export { useSyncStatus } from "./useSyncStatus";

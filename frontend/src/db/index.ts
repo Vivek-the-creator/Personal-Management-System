@@ -3,6 +3,8 @@ export type {
   LocalCalendar,
   LocalEvent,
   LocalNote,
+  LocalPhotoAttachment,
+  LocalPhotoBlob,
   LocalSettings,
   LocalReminder,
   LocalFestival,

@@ -374,7 +374,7 @@ export function EventForm({
             </button>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {EMOJI_OPTIONS.map((item) => (
             <button
               key={item}
@@ -388,6 +388,22 @@ export function EventForm({
               {item}
             </button>
           ))}
+        </div>
+        <div className="flex items-center gap-2 pt-0.5">
+          <Input
+            id="event-custom-emoji"
+            value={emoji ?? ""}
+            maxLength={8}
+            onChange={(e) => setEmoji(e.target.value.trim() || undefined)}
+            placeholder="Or type any emoji from your keyboard..."
+            className="h-8 flex-1 text-xs"
+            aria-label="Custom event emoji"
+          />
+          {emoji && (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-primary/40 bg-primary/10 text-base">
+              {emoji}
+            </span>
+          )}
         </div>
       </div>
 

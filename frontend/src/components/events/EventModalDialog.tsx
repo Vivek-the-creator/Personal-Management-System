@@ -37,7 +37,7 @@ export function EventModalDialog({
             animate={isDesktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
             exit={isDesktop ? { opacity: 0, scale: 0.96, y: 8 } : { y: "100%" }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-2xl"
+            className="relative z-10 flex max-h-[88vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border/60 bg-card p-5 shadow-xl"
           >
             <div className="mb-3 flex shrink-0 items-center justify-between">
               <h2 className="text-lg font-semibold text-foreground">{title}</h2>

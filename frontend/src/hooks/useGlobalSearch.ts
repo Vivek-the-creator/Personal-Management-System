@@ -31,6 +31,7 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
   const [calendarId, setCalendarId] = useState<string | null>(initialCalendarId);
   const [customStartDate, setCustomStartDate] = useState<string | undefined>(undefined);
   const [customEndDate, setCustomEndDate] = useState<string | undefined>(undefined);
+  const [hasPhotosOnly, setHasPhotosOnly] = useState(false);
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
@@ -61,7 +62,8 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
     timeHorizon !== "all" ||
     Boolean(calendarId) ||
     Boolean(customStartDate) ||
-    Boolean(customEndDate);
+    Boolean(customEndDate) ||
+    hasPhotosOnly;
 
   const shouldSearch = debouncedQuery.trim().length > 0 || hasActiveFilter;
 
@@ -76,6 +78,7 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
         calendarId,
         customStartDate,
         customEndDate,
+        hasPhotosOnly,
         limit,
       ] as const,
     [
@@ -86,6 +89,7 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
       calendarId,
       customStartDate,
       customEndDate,
+      hasPhotosOnly,
       limit,
     ]
   );
@@ -104,6 +108,7 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
           calendarId,
           customStartDate,
           customEndDate,
+          hasPhotosOnly,
           limit,
         },
         signal
@@ -154,6 +159,7 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
     setCalendarId(null);
     setCustomStartDate(undefined);
     setCustomEndDate(undefined);
+    setHasPhotosOnly(false);
     setLimit(DEFAULT_PAGE_SIZE);
   }, []);
 
@@ -182,6 +188,8 @@ export function useGlobalSearch(initialCalendarId: string | null = null) {
     setCustomStartDate,
     customEndDate,
     setCustomEndDate,
+    hasPhotosOnly,
+    setHasPhotosOnly,
     hasActiveFilter,
     shouldSearch,
     results: searchQuery.data,
